@@ -1,0 +1,56 @@
+# FitCoach AI - Local Development with Docker Compose
+version: '3.8'
+
+services:
+  fitcoach:
+    build:
+      context: ..
+      dockerfile: deployment/Dockerfile
+    ports:
+      - "8501:8080"
+    environment:
+      - ENVIRONMENT=development
+      - GOOGLE_CLOUD_PROJECT=demo-fitcoach
+      - FIRESTORE_EMULATOR_HOST=firestore:8080
+      - USE_MOCK_LLM=true
+      - MOCK_LLM_DELAY_MS=500
+    volumes:
+      # Mount source for hot reload during development
+      - ../fitcoach:/app/fitcoach:ro
+      - ../ui:/app/ui:ro
+    depends_on:
+      - firestore
+    networks:
+      - fitcoach-network
+
+  firestore:
+    image: gcr.io/google.com/cloudsdktool/google-cloud-cli:emulators
+    command: >
+      gcloud emulators firestore start
+      --host-port=0.0.0.0:8080
+      --project=demo-fitcoach
+    ports:
+      - "8080:8080"
+    networks:
+      - fitcoach-network
+
+  # Optional: Firebase Emulator UI
+  firebase-ui:
+    image: gcr.io/google.com/cloudsdktool/google-cloud-cli:emulators
+    command: >
+      gcloud emulators firestore start
+      --host-port=0.0.0.0:8080
+      --project=demo-fitcoach
+    ports:
+      - "4000:4000"
+    networks:
+      - fitcoach-network
+    profiles:
+      - with-ui
+
+networks:
+  fitcoach-network:
+    driver: bridge
+
+volumes:
+  firestore-data:
